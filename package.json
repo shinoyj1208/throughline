@@ -1,0 +1,43 @@
+{
+  "name": "throughline",
+  "productName": "Throughline",
+  "version": "1.0.0",
+  "description": "The news as a transit map: developer and world stories on lines you can ride.",
+  "main": "src/main.js",
+  "author": "Throughline",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "app.throughline.desktop",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Throughline-Setup-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.2",
+    "imapflow": "^2.15.3",
+    "mailparser": "^3.15.17"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
