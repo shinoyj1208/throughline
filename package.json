@@ -1,8 +1,8 @@
 {
   "name": "throughline",
   "productName": "Throughline",
-  "version": "1.0.0",
-  "description": "The news as a transit map: developer and world stories on lines you can ride.",
+  "version": "1.3.0",
+  "description": "Seven stories at a time, with your mail and WhatsApp beside them.",
   "main": "src/main.js",
   "author": "Throughline",
   "license": "MIT",
@@ -32,8 +32,12 @@
     }
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@mozilla/readability": "^0.6.0",
     "fast-xml-parser": "^5.12.2",
+    "ical.js": "^2.2.1",
     "imapflow": "^2.15.3",
+    "linkedom": "^0.18.15",
     "mailparser": "^3.15.17"
   },
   "devDependencies": {

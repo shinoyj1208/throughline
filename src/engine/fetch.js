@@ -19,8 +19,9 @@ function decode(s) {
 
 /** Feed HTML to plain text. Decoded twice because feeds often escape their own markup. */
 function plain(html) {
-  const strip = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<(script|style|figure)[\s\S]*?<\/\1>/gi, ' ').replace(/<\/?[a-z!][^>]*>/gi, ' ');
-  return decode(strip(decode(strip(html)))).replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim();
+  const strip = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<(script|style|figure)[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|li|div|h\d)>/gi, '\u0001').replace(/<\/?[a-z!][^>]*>/gi, ' ');
+  // A paragraph or list item that ends without punctuation still ends a sentence.
+  return decode(strip(decode(strip(html)))).replace(/[\s\u0001]+$/, '').replace(/([^\s\u0001])[\s\u0001]*\u0001[\s\u0001]*/g, (_m, c) => (/[.!?:;,…”"’)]/.test(c) ? `${c} ` : `${c}. `)).replace(/\u0001/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim();
 }
 
 function shorten(s, max = 420) {
@@ -51,6 +52,8 @@ function imageOf(e, html) {
     .sort((a, b) => (+b['@width'] || 0) - (+a['@width'] || 0));
   let u = media[0]?.['@url'] || decode(html).match(/<img[^>]+src=["']([^"']+)/i)?.[1];
   u = u && webUrl(u);
+  // The BBC feed links tiny thumbnails; the same picture is served larger.
+  u = u && u.replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/1024/');
   return u && u.startsWith('https:') && !/(pixel|tracker|feedburner|\/1x1)/i.test(u) ? u : null;
 }
 
@@ -114,29 +117,4 @@ async function readAll(sources) {
   return { items: got.flat(), status };
 }
 
-async function discussion(hnId) {
-  if (!/^\d+$/.test(String(hnId))) return [];
-  const base = 'https://hacker-news.firebaseio.com/v0/item/';
-  const story = await (await get(`${base}${hnId}.json`)).json();
-  const kids = await Promise.all((story?.kids || []).slice(0, 6).map(async (id) => {
-    try { return await (await get(`${base}${id}.json`)).json(); } catch { return null; }
-  }));
-  return kids.filter((k) => k && k.text && !k.deleted && !k.dead).slice(0, 4)
-    .map((k) => ({ by: k.by, text: shorten(plain(k.text), 480), replies: (k.kids || []).length }));
-}
-
-async function exploited() {
-  const { vulnerabilities } = await (await get('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', 25000)).json();
-  return vulnerabilities.sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 14).map((v) => ({
-    cve: v.cveID, vendor: v.vendorProject, product: v.product, name: v.vulnerabilityName, about: v.shortDescription,
-    added: v.dateAdded, due: v.dueDate, ransomware: v.knownRansomwareCampaignUse === 'Known',
-  }));
-}
-
-async function newRepos() {
-  const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-  const { items } = await (await get(`https://api.github.com/search/repositories?q=created:%3E${since}&sort=stars&order=desc&per_page=30`)).json();
-  return items.filter((r) => !/\b(nsfw|porn\w*|nudes?|undress\w*|casino|fuck\w*|cracked|keygen)\b/i.test(`${r.name.replace(/[-_]/g, ' ')} ${r.description}`)).slice(0, 12).map((r) => ({ name: r.full_name, url: r.html_url, about: r.description || '', stars: r.stargazers_count, language: r.language }));
-}
-
-module.exports = { readAll, readSource, parseFeed, plain, shorten, webUrl, discussion, exploited, newRepos };
+module.exports = { readAll, readSource, parseFeed, plain, shorten, webUrl };

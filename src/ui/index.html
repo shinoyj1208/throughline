@@ -7,42 +7,29 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header id="bar">
-  <strong class="mark"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M1 17h9L22 5h11" fill="none" stroke="var(--security)" stroke-width="5"/><path d="M1 5h9l12 12h11" fill="none" stroke="var(--code)" stroke-width="5"/><circle cx="16" cy="11" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/></svg>Throughline</strong>
-  <nav aria-label="Views">
-    <button data-view="map">Dashboard</button>
-    <button data-view="board">Departures</button>
-    <button data-view="workshop">Workshop</button>
-  </nav>
-  <button id="ride" class="solid">Take a ride</button>
-  <span class="grow"></span>
-  <button id="refresh" title="Refresh (F5)"><span id="fresh" role="status">Loading</span></button>
-  <button class="dockbtn" data-dock="mail">Mail <b hidden></b></button>
-  <button class="dockbtn" data-dock="whatsapp">WhatsApp <b hidden></b></button>
+<header>
+  <nav aria-label="Views"><button data-view="today">Today</button><button data-view="browse">Browse</button></nav>
+  <button id="glance" hidden></button>
+  <button id="recap">Recap</button>
   <button id="settings">Settings</button>
 </header>
 <main>
-  <section id="news">
-    <div id="view-map" class="view">
-      <div class="lead"><p id="brief"></p>
-        <div class="zoom" role="group" aria-label="Map zoom"><button id="out" aria-label="Show more time">−</button><span id="span"></span><button id="in" aria-label="Show less time">+</button><button id="now">Now</button></div>
-      </div>
-      <div id="map" tabindex="0" role="application" aria-label="News map. Use the arrow keys to move between stories and Enter to open one. The Departures view has the same stories as a list."></div>
-    </div>
-    <div id="view-board" class="view" hidden>
-      <div class="tools"><input id="search" type="search" placeholder="Search headlines, outlets, summaries (Ctrl+K)" aria-label="Search stories">
-        <div class="seg" id="sort"><button data-sort="new">Newest</button><button data-sort="big">Biggest</button><button data-sort="stack">My stack</button><button data-sort="saved">Saved</button></div></div>
-      <div id="boardlines" class="lines"></div>
-      <div id="board"></div>
-    </div>
-    <div id="view-workshop" class="view" hidden></div>
-    <aside id="reader" hidden aria-label="Story"></aside>
+  <section id="today">
+    <article id="hero" aria-live="polite"></article>
+    <div id="line"></div>
   </section>
-  <section id="mail" class="dock" aria-label="Mail"><i class="grip" data-grip="mail"></i><div class="head"><h2>Mail</h2><span class="grow"></span></div><div class="body"></div></section>
-  <section id="whatsapp" class="dock" aria-label="WhatsApp"><i class="grip" data-grip="whatsapp"></i><div class="head"><h2>WhatsApp</h2><span class="grow"></span></div><div class="body"></div></section>
+  <section id="browse" hidden>
+    <input id="search" type="search" placeholder="Search the news" aria-label="Search the news">
+    <div id="topics" class="pills"></div>
+    <div id="list"></div>
+  </section>
+  <aside id="side">
+    <div id="cards"><section id="card-mail" class="card"></section><section id="card-whatsapp" class="card"></section></div>
+    <section class="drawer" id="mail" aria-label="Mail"><div class="head"></div><div class="body"></div></section>
+    <section class="drawer" id="whatsapp" aria-label="WhatsApp"><div class="head"></div><div class="body"></div></section>
+  </aside>
 </main>
-<div id="hover" hidden></div>
-<section id="journey" hidden aria-label="Ride"></section>
+<section id="reader" hidden aria-label="Story"></section>
 <dialog id="dialog"></dialog>
 <script type="module" src="app.js"></script>
 </body>

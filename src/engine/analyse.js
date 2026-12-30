@@ -140,47 +140,9 @@ function toStory(reports, now) {
   };
 }
 
-/** Up to four related stories, each with the words that link it. */
-function relate(stories) {
-  const vecs = vectors(stories);
-  stories.forEach((s, i) => {
-    s.related = stories
-      .map((o, j) => ({ j, sim: i === j ? 0 : cosine(vecs[i], vecs[j]) }))
-      .filter((x) => x.sim > 0.1)
-      .sort((a, b) => b.sim - a.sim)
-      .slice(0, 4)
-      .map(({ j }) => ({
-        id: stories[j].id,
-        shared: [...vecs[i].keys()].filter((t) => vecs[j].has(t)).sort((a, b) => vecs[i].get(b) * vecs[j].get(b) - vecs[i].get(a) * vecs[j].get(a)).slice(0, 2),
-      }));
-  });
-  return stories;
-}
-
-/** Terms in more tech headlines in the last 24 hours than their earlier daily average. */
-function rising(items, now, lineOf) {
-  const recent = new Map();
-  const before = new Map();
-  let oldest = now;
-  for (const it of items) {
-    if (!TECH.has(lineOf(it))) continue;
-    oldest = Math.min(oldest, it.time);
-    const into = now - it.time < 24 * HOUR ? recent : before;
-    for (const t of new Set(tokens(it.title))) into.set(t, (into.get(t) || 0) + 1);
-  }
-  const days = Math.max(1, (now - oldest) / (24 * HOUR) - 1);
-  return [...recent]
-    .filter(([t, n]) => n >= 2 && t.length > 2 && !/^\d/.test(t))
-    .map(([term, n]) => ({ term, now: n, usual: +((before.get(term) || 0) / days).toFixed(1) }))
-    .filter((r) => r.now > r.usual)
-    .sort((a, b) => b.now - b.usual - (a.now - a.usual) || b.now - a.now)
-    .slice(0, 12);
-}
-
 function build(items, now = Date.now()) {
   const stories = cluster(items).map((r) => toStory(r, now)).sort((a, b) => b.rank - a.rank);
-  relate(stories);
-  return { stories, rising: rising(items, now, (it) => it.line) };
+  return { stories };
 }
 
-module.exports = { tokens, classify, cluster, toStory, relate, rising, build, HOUR };
+module.exports = { tokens, classify, cluster, toStory, build, HOUR };

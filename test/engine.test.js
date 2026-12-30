@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const net = require('node:net');
-const { cluster, classify, toStory, rising, build, HOUR } = require('../src/engine/analyse');
+const { cluster, classify, toStory, build, HOUR } = require('../src/engine/analyse');
 const { parseFeed, plain, shorten, webUrl } = require('../src/engine/fetch');
 const mail = require('../src/engine/mail');
 
@@ -46,13 +46,7 @@ test('one publisher, or a link site, is not extra coverage', () => {
   assert.equal(n('guardian-world', 'bbc-world'), 2);
 });
 
-test('rising compares today with the earlier daily average, tech only', () => {
-  const r = rising([item('a', 'x', 'Zig compiler'), item('b', 'x', 'Zig wins'), item('c', 'x', 'Zig again', 50), item('d', 'x', 'Football final', 1, { line: 'sport' }), item('e', 'x', 'Football cup', 1, { line: 'sport' })], now, (i) => i.line);
-  assert.deepEqual(r.map((x) => x.term), ['zig']);
-  assert.equal(r[0].now, 2);
-});
-
-test('build handles nothing', () => assert.deepEqual(build([], now), { stories: [], rising: [] }));
+test('build handles nothing', () => assert.deepEqual(build([], now), { stories: [] }));
 
 test('feeds: RSS, Atom, escaped markup, unsafe links', () => {
   const [r] = parseFeed('<rss><channel><item><title><![CDATA[A &amp; B]]></title><link>https://e.test/1</link><description>&lt;p&gt;Hi &amp;amp; &lt;b&gt;you&lt;/b&gt;.&lt;/p&gt;</description><pubDate>Tue, 29 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>');
@@ -64,6 +58,7 @@ test('feeds: RSS, Atom, escaped markup, unsafe links', () => {
   assert.equal(webUrl('javascript:alert(1)'), null);
   assert.equal(webUrl('file:///c:/x'), null);
   assert.equal(plain('a < b &#8217; <i>c</i>'), 'a < b ’ c');
+  assert.equal(plain('<ul><li>One thing</li><li>Two things.</li></ul><p>End</p>'), 'One thing. Two things. End');
   assert.ok(shorten('word '.repeat(200)).length <= 421);
 });
 
