@@ -6,6 +6,10 @@ A Windows desktop news app that puts the day on one page. Seven stories, mostly 
 
 *The screenshots use invented stories and a sample inbox.*
 
+## Download
+
+Get the Windows installer from the [latest release](https://github.com/shinoyj1208/throughline/releases/latest). It is not signed, so Windows may warn about an unknown publisher.
+
 ## Features
 
 - **One page, no scrolling.** Seven stories chosen from public news feeds. "More stories" brings the next seven, and Browse has search and topics.
@@ -20,7 +24,7 @@ A Windows desktop news app that puts the day on one page. Seven stories, mostly 
 | --- | --- |
 | ![The Modern look with full-colour tiles](docs/modern.png) | ![Retro with both sections folded to tabs on the right](docs/minimized.png) |
 
-## Run it
+## Run it from the code
 
 You need Windows and [Node.js](https://nodejs.org).
 
@@ -29,7 +33,7 @@ You need Windows and [Node.js](https://nodejs.org).
     npm test         run the tests
     npm run dist     build the Windows installer into dist
 
-Build from a short folder path: the installer tool fails when a full path is longer than about 260 characters. The installer is not signed, so Windows may warn about an unknown publisher.
+Build from a short folder path: the installer tool fails when a full path is longer than about 260 characters.
 
 ## Privacy
 
