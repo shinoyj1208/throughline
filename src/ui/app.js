@@ -5,13 +5,34 @@ import { explain } from './glossary.js';
 import { glance, today as agenda } from './glance.js';
 import { extras } from './extras.js';
 
-const hero = $('#hero'), reader = $('#reader'), dialog = $('#dialog');
-let line = [], at = 0, topic = null, query = '', max = 40, note = '', fresh = false; // fresh: the daily recap has not been opened yet
+const reader = $('#reader'), dialog = $('#dialog');
+let pages = [], page = 0, topic = null, query = '', max = 40, note = '', fresh = false; // fresh: the daily recap has not been opened yet
 
-/* Today: seven stops on one line */
+/* The front page: seven stories that always fit the window */
+const COUNT = 7;
+let dealt = 0;
+function choose(shown) {
+  const { stories } = state.edition, { read, hidden } = state.settings;
+  let set = pick(stories, { hidden, read: [...read, ...shown], count: COUNT });
+  if (set.length < COUNT) set = pick(stories, { hidden, read: shown, count: COUNT }); // a full page matters more than an unread one
+  // The biggest spot goes to the first story that has a picture.
+  const lead = set.findIndex((s) => s.image);
+  if (lead > 0) set.unshift(...set.splice(lead, 1));
+  return set;
+}
 function deal() {
-  line = pick(state.edition.stories, state.settings);
-  at = 0;
+  const set = choose([]);
+  pages = set.length ? [set] : [];
+  page = 0; dealt = Date.now();
+  today();
+}
+function more() {
+  if (!pages.length) return;
+  if (page + 1 < pages.length) page += 1;
+  else {
+    const set = choose(pages.flat().map((s) => s.id));
+    if (set.length === COUNT) { pages.push(set); page += 1; } else page = 0;
+  }
   today();
 }
 // Stories without a picture get a drawn one: a line with a bend, different for each story.
@@ -20,55 +41,50 @@ function art(s) {
   const d = `M-40 ${y}H${a}l220 ${-up * 220}H700`;
   return `<svg viewBox="0 0 500 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--on)" stroke-width="54" stroke-linejoin="round"><path d="${d}" opacity=".16" transform="translate(0 150)"/><path d="${d}"/><path d="${d}" opacity=".16" transform="translate(0 -150)"/></g><circle cx="${a}" cy="${y}" r="50" fill="var(--c)" stroke="var(--on)" stroke-width="24"/></svg>`;
 }
-
 function today() {
-  const s = line[at], stops = line.length;
-  $('#line').hidden = !stops;
-  if (!s) {
-    hero.style.cssText = stops ? '--c:var(--ink);--on:var(--bg)' : '--c:var(--card);--on:var(--ink)';
-    const more = stops && pick(state.edition.stories, state.settings).length;
-    hero.innerHTML = `<div class="words"><p></p><h1>${stops ? 'That’s the news.' : note || 'Fetching the news'}</h1><div class="row">${more ? '<button class="solid" id="more">Seven more</button>' : ''}${stops ? '<button class="ghost" id="again">Start over</button>' : ''}</div></div>`;
-    if (more) $('#more').onclick = deal;
-    if (stops) $('#again').onclick = () => go(0);
-  } else {
-    if (!isRead(s)) keep({ read: [...state.settings.read, s.id] });
-    hero.style.cssText = paint(s);
-    hero.innerHTML = `<div class="words"><p>${topicOf(s).name}, ${ago(s.time).toLowerCase()}${s.follow?.length ? `. You follow ${esc(s.follow[0])}` : ''}</p><h1>${esc(s.title)}</h1><div class="row"><button class="solid" id="read">Read</button><button class="ghost" id="next">Next</button></div></div>
-      <div class="pic${s.image ? '' : ' art'}">${s.image ? `<img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer">` : art(s)}</div>`;
-    const img = $('img', hero), draw = () => { const p = $('.pic', hero); p.classList.add('art'); p.innerHTML = art(s); };
-    if (img) { img.onerror = draw; img.onload = () => { if (img.naturalWidth < 300) draw(); }; }
-    $('#read').onclick = $('h1', hero).onclick = () => open(s.id);
-    $('#next').onclick = () => go(at + 1);
-  }
-  const box = $('#line');
-  box.style.setProperty('--n', stops);
-  if (!$('.train', box) || $$('.stop', box).length !== stops || box.dataset.set !== line.map((x) => x.id).join()) {
-    box.dataset.set = line.map((x) => x.id).join();
-    box.innerHTML = line.map((x, i) => `<button class="stop" data-i="${i}" title="${esc(x.title)}" style="${paint(x)}">${topicOf(x).name}</button>`).join('') + '<span class="train"></span>';
-  }
-  $$('.stop', box).forEach((b, i) => { b.classList.toggle('read', isRead(line[i]) && i !== at); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-  const train = $('.train', box);
-  train.hidden = !s;
-  if (s) { train.style.setProperty('--c', `var(--${topicOf(s).id})`); train.style.left = `calc(6px + (100% - 12px) * ${(at + 0.5) / stops})`; }
+  const box = $('#today'), line = pages[page] || [];
+  masthead();
+  $('#more').disabled = !line.length;
+  if (!line.length) { box.innerHTML = `<p class="blank">${note || 'Fetching the news'}</p>`; return; }
+  box.innerHTML = line.map((s, i) => `<button class="tile${i ? '' : ' lead'}${s.image ? '' : ' drawn'}${isRead(s) ? ' read' : ''}" data-id="${esc(s.id)}" style="${paint(s)}">
+    <span class="pic">${s.image ? `<img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer">` : art(s)}</span>
+    <span class="words"><small>${topicOf(s).name}, ${ago(s.time).toLowerCase()}${s.follow?.length ? `. You follow ${esc(s.follow[0])}` : ''}</small><b>${esc(s.title)}</b><span class="gist">${esc(gist(s.summary))}</span><span class="go" aria-hidden="true">Read more</span></span></button>`).join('');
+  $$('.tile', box).forEach((el, i) => {
+    const img = $('img', el);
+    if (!img) return;
+    const draw = () => { el.classList.add('drawn'); $('.pic', el).innerHTML = art(line[i]); };
+    img.onerror = draw;
+    img.onload = () => { if (img.naturalWidth < (i ? 90 : 300)) draw(); };
+  });
 }
-function go(i) {
-  i = Math.max(0, Math.min(line.length, i));
-  if (i !== at) { at = i; today(); }
+$('#today').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) open(b.dataset.id); };
+$('#more').onclick = () => { if ($('#today').hidden || !reader.hidden) view('today'); else more(); };
+
+/* Retro and Modern: the same page in two sets of clothes */
+function masthead() {
+  const { edition: ed } = state;
+  $('#date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('#ear').innerHTML = `<b>${ed.stories.length} stories</b><span>${ed.updated ? `Updated ${ago(ed.updated).toLowerCase()}` : 'Not updated yet'}</span>`;
+  const n = {};
+  for (const s of ed.stories) n[topicOf(s).id] = (n[topicOf(s).id] || 0) + 1;
+  $('#strip').innerHTML = TOPICS.filter((t) => n[t.id] && !state.settings.hidden.includes(t.id)).map((t) => `<button data-t="${t.id}">${t.name}<b>${n[t.id]}</b></button>`).join('');
 }
-$('#line').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
-let rolled = 0;
-hero.addEventListener('wheel', (e) => {
-  // One push of the wheel or touchpad is one stop, however long it coasts.
-  const quiet = e.timeStamp - rolled > 220;
-  rolled = e.timeStamp;
-  if (quiet && e.deltaY) go(at + Math.sign(e.deltaY));
-}, { passive: true });
+function look(name) {
+  document.documentElement.dataset.look = name;
+  $$('#look button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === name));
+  // The day line lives in the masthead when there is one.
+  $(name === 'retro' ? '#ear-day' : '#spot').prepend($('#glance'));
+}
+$('#look').onclick = (e) => { const b = e.target.closest('[data-to]'); if (b) { keep({ look: b.dataset.to }); look(b.dataset.to); } };
+$('#strip').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { topic = b.dataset.t; max = 40; view('browse'); $('#list').scrollTop = 0; } };
+$('#set-day').onclick = () => state.edition && settings('day');
 
 /* Reading one story */
 function open(id) {
   const s = story(id);
   if (!s) return;
   if (!isRead(s)) keep({ read: [...state.settings.read, id] });
+  $$('.tile').forEach((t) => t.classList.toggle('read', t.dataset.id === id || t.classList.contains('read')));
   const words = explain(`${s.title} ${s.summary}`).slice(0, 2);
   const from = s.reports.find((r) => r.id === s.id)?.source || s.outlets[0];
   const others = s.reports.filter((r) => r.id !== s.id && r.url !== s.url).slice(0, 4);
@@ -95,10 +111,11 @@ function open(id) {
 }
 /* The recap: the same seven stories, a sentence each */
 function recap(fresh) {
-  if (fresh || !line.length) deal();
+  if (fresh || !pages.length) deal();
+  const line = pages[0];
   view('today');
   if (dialog.open) dialog.close();
-  if (!line.length) return;
+  if (!line) return;
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   reader.style.cssText = '';
   reader.dataset.id = '';
@@ -106,11 +123,11 @@ function recap(fresh) {
     <h1>Your recap</h1><div class="recap">${line.map((s) => `<button data-id="${esc(s.id)}" style="${paint(s)}"><i></i><span><b>${esc(s.title)}</b><span>${esc(gist(s.summary))}</span></span></button>`).join('')}</div></div>`;
   reader.hidden = false; reader.scrollTop = 0;
   $('#r-close').onclick = close;
-  $$('.recap button', reader).forEach((b) => { b.onclick = () => { hush(); at = line.findIndex((s) => s.id === b.dataset.id); today(); open(b.dataset.id); }; });
+  $$('.recap button', reader).forEach((b) => { b.onclick = () => { hush(); open(b.dataset.id); }; });
   $('#r-say').onclick = () => (speechSynthesis.speaking ? hush() : aloud());
 }
 function aloud() {
-  const rows = $$('.recap button', reader), said = [...line];
+  const rows = $$('.recap button', reader), said = pages[0];
   $('#r-say').textContent = 'Stop';
   said.forEach((s, i) => {
     const u = new SpeechSynthesisUtterance(gist(s.summary).endsWith('…') ? s.title : `${s.title}. ${gist(s.summary)}`); // never read half a sentence
@@ -202,12 +219,17 @@ $('#list').onclick = (e) => {
 };
 function view(name) {
   hush();
+  if (!reader.hidden) app.aiEnd().catch(() => {});
   reader.hidden = true;
+  document.documentElement.dataset.page = name;
   for (const v of ['today', 'browse']) $('#' + v).hidden = v !== name;
   $$('[data-view]').forEach((b) => (b.dataset.view === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (name === 'browse') browse();
 }
-$$('[data-view]').forEach((b) => { b.onclick = () => view(b.dataset.view); });
+$$('[data-view]').forEach((b) => { b.onclick = () => {
+  if (b.dataset.view === 'today' && page && !$('#today').hidden && reader.hidden) { page = 0; today(); }
+  view(b.dataset.view);
+}; });
 
 /* Settings */
 function settings(part) {
@@ -221,7 +243,7 @@ function settings(part) {
       <label class="switch"><input type="checkbox" data-set="background"${set.background ? ' checked' : ''}><span>Keep running by the clock when I close the window</span></label>
       <label class="switch"><input type="checkbox" data-set="atLogin"${set.atLogin ? ' checked' : ''}><span>Start with Windows</span></label>
       <p class="soft" id="bg-note"${set.background ? ' hidden' : ''}>Alerts and the recap need the app running, so they stop when you close it.</p></div>
-    <div><h3>Look</h3><div class="pills">${[['system', 'Match Windows'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button data-theme="${k}" aria-pressed="${set.theme === k}">${n}</button>`).join('')}</div></div>
+    <div><h3>Colours</h3><div class="pills">${[['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button data-theme="${k}" aria-pressed="${set.theme === k}">${n}</button>`).join('')}</div></div>
     <div><h3>Topics</h3><div class="checks">${TOPICS.map((t) => check('topic', t.id, t.name, !set.hidden.includes(t.id))).join('')}</div></div>
     <div id="extras"></div>
     <details id="d-src"${open ? ' open' : ''}><summary>Sources</summary><div class="checks">${ed.sources.map((s) => check('src', s.id, s.name + (ed.status[s.id]?.ok === false ? ' (not answering)' : ''), !set.off.includes(s.id))).join('')}</div></details>
@@ -244,7 +266,7 @@ function settings(part) {
     if (add.length) { await follow([...set.follow, ...add]); $('#follow-in').focus(); }
   };
   $$('[data-unfollow]', dialog).forEach((b) => { b.onclick = () => follow(set.follow.filter((t) => t !== b.dataset.unfollow)); });
-  $$('[name=topic]', dialog).forEach((c) => { c.onchange = () => { keep({ hidden: off('topic') }); line = []; refreshView(); }; });
+  $$('[name=topic]', dialog).forEach((c) => { c.onchange = () => { keep({ hidden: off('topic') }); pages = []; refreshView(); }; });
   $$('[name=src]', dialog).forEach((c) => { c.onchange = async () => { keep({ off: off('src') }); await redo(); if (c.checked) refresh(); }; });
   $$('[data-feed]', dialog).forEach((b) => { b.onclick = async () => { keep({ feeds: set.feeds.filter((f) => f.id !== b.dataset.feed) }); await redo(); settings(); }; });
   $('#feed').onsubmit = async (e) => {
@@ -265,31 +287,32 @@ $('#settings').onclick = () => state.edition && settings();
 $('#glance').onclick = () => agenda(dialog);
 dialog.addEventListener('close', () => { if (reader.dataset.id && !reader.hidden && $('#r-ai > button')) assistant(story(reader.dataset.id)); });
 
-/* Keeping up to date. The line on screen never changes by itself. */
+/* Keeping up to date. The page never changes under your eyes, only while you are away from it. */
 function refreshView() {
-  if (!line.length) { note = state.edition.updated ? 'You’ve read everything for now.' : 'No connection yet.'; deal(); }
+  masthead();
+  const away = document.hidden || !document.hasFocus();
+  if (!pages.length || (away && reader.hidden && Date.now() - dealt > 30 * 60000)) { note = state.edition.updated ? 'You’ve read everything for now.' : 'No connection yet.'; deal(); }
   if (!$('#browse').hidden && reader.hidden) browse();
 }
 let busy = false;
-async function refresh() {
+async function refresh(turn) {
   if (busy) return;
   busy = true;
-  try { state.edition = await app.refresh(); refreshView(); } catch (e) { console.error(e); }
+  try { state.edition = await app.refresh(); refreshView(); if (turn) deal(); } catch (e) { console.error(e); }
   busy = false;
 }
 addEventListener('keydown', (e) => {
-  if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) { e.preventDefault(); refresh(); return; }
+  if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) { e.preventDefault(); refresh(true); return; }
   if (e.ctrlKey && e.key === 'k') { e.preventDefault(); view('browse'); $('#search').select(); return; }
   if (dialog.open || e.target.matches('input,select,webview')) return;
   if (e.key === 'Escape') { if (!reader.hidden) close(); else show(null); }
   if ($('#today').hidden || !reader.hidden) return;
-  if (e.key === 'ArrowRight') go(at + 1);
-  if (e.key === 'ArrowLeft') go(at - 1);
-  if (e.key === 'Enter' && e.target === document.body && line[at]) open(line[at].id);
+  if (e.key === 'ArrowRight') more();
+  if (e.key === 'ArrowLeft' && page) { page -= 1; today(); }
 });
 
 Object.assign(state, await app.start());
-mail(); whatsapp(); view('today');
+look(state.settings.look); mail(); whatsapp(); view('today');
 if (Date.now() - state.edition.updated < 36e5) deal(); else today();
 onPush((name, data) => {
   if (name === 'edition') { state.edition = data; refreshView(); }

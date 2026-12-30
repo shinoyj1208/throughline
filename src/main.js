@@ -22,7 +22,7 @@ const EMBEDS = {
 const DEFAULTS = {
   theme: 'system', hidden: [], off: [], feeds: [], saved: [], read: [], whatsapp: false,
   follow: [], alerts: true, recap: true, recapAt: '08:00', background: true, atLogin: false,
-  city: null,
+  city: null, look: 'retro', folded: [],
 };
 
 let win;
@@ -247,9 +247,12 @@ const calls = {
     if ((settings.recap && !had.recap) || settings.recapAt !== had.recapAt) { log.lastRecap = null; skipRecapToday(); }
     if (settings.follow.join() !== had.follow.join()) markAlerted(daily.alertsFor(edition().stories, { follow: settings.follow, alerted: log.alerted }));
     if (settings.atLogin !== had.atLogin) applyLogin();
+    if (!['retro', 'modern'].includes(settings.look)) settings.look = had.look;
+    settings.folded = ['mail', 'whatsapp'].filter((id) => settings.folded?.includes?.(id));
     settings.read = settings.read.slice(-3000);
     save('settings.json', settings);
-    nativeTheme.themeSource = ['light', 'dark'].includes(settings.theme) ? settings.theme : 'system';
+    applyTheme();
+    if (win && !win.isDestroyed()) win.setTitleBarOverlay(bar());
   },
   addFeed: async ({ url, line }) => {
     const safe = news.webUrl(/^https?:/i.test(url) ? url : `https://${url}`);
@@ -325,9 +328,14 @@ app.on('web-contents-created', (_e, contents) => {
   });
 });
 
+// A newspaper is white paper unless you ask for dark yourself.
+function applyTheme() {
+  nativeTheme.themeSource = ['light', 'dark'].includes(settings.theme) ? settings.theme : settings.look === 'retro' ? 'light' : 'system';
+}
 function bar() {
   const dark = nativeTheme.shouldUseDarkColors;
-  return { color: dark ? '#121212' : '#f3f3f0', symbolColor: dark ? '#f5f5f2' : '#141414', height: 51 };
+  const paper = settings.look === 'retro' ? ['#141413', '#ffffff'] : ['#121212', '#f3f3f0'];
+  return { color: paper[dark ? 0 : 1], symbolColor: dark ? '#f5f5f2' : '#141414', height: 51 };
 }
 
 function createWindow() {
@@ -364,7 +372,7 @@ else {
     log = { alerted: [], lastRecap: null, toldTray: false, ...load('announced.json', {}) };
     if (!stored) skipRecapToday();
     if (app.isPackaged) settings.atLogin = app.getLoginItemSettings(LOGIN).openAtLogin; // Windows has the last word
-    nativeTheme.themeSource = settings.theme;
+    applyTheme();
     nativeTheme.on('updated', () => { if (win && !win.isDestroyed()) win.setTitleBarOverlay(bar()); });
     if (app.isPackaged) Menu.setApplicationMenu(null);
     setUpEmbeds();

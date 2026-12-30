@@ -1,6 +1,6 @@
 # Throughline
 
-A Windows news app that shows seven stories at a time along one line, with mail and WhatsApp beside them. Stories open in full inside the app where the site allows it, a line at the top shows the next meeting and the weather, and Claude can sum up or answer questions about a story with your own API key. The first commit holds the earlier map version.
+A Windows news app with a one-page front page: seven stories in tiles that always fit the window, with mail and WhatsApp live beside them once connected. The Retro and Modern switch at the top changes the look; both use the same page (`today()` in `src/ui/app.js`) and differ only in `styles.css`. Stories open in full inside the app where the site allows it, a line at the top shows the next meeting and the weather, and Claude can sum up or answer questions about a story with your own API key. `first-design.zip` holds the earlier map version.
 
     npm install
     npm start        run it

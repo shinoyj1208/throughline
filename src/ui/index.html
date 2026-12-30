@@ -8,25 +8,28 @@
 </head>
 <body>
 <header>
-  <nav aria-label="Views"><button data-view="today">Today</button><button data-view="browse">Browse</button></nav>
-  <button id="glance" hidden></button>
+  <nav aria-label="Views"><button data-view="today">Today</button><button data-view="browse">Browse</button><button id="more">More stories</button></nav>
+  <span id="spot"><button id="glance" hidden></button></span>
+  <div id="look" role="group" aria-label="Look"><button data-to="retro">Retro</button><button data-to="modern">Modern</button></div>
   <button id="recap">Recap</button>
   <button id="settings">Settings</button>
 </header>
+<div id="masthead">
+  <p id="ear"></p>
+  <div class="plate"><b>Throughline</b><span id="date"></span></div>
+  <span id="ear-day"><button id="set-day">Add weather and calendar</button></span>
+</div>
+<div id="strip" aria-label="Stories by topic"></div>
 <main>
-  <section id="today">
-    <article id="hero" aria-live="polite"></article>
-    <div id="line"></div>
-  </section>
+  <section id="today" aria-label="Front page"></section>
   <section id="browse" hidden>
     <input id="search" type="search" placeholder="Search the news" aria-label="Search the news">
     <div id="topics" class="pills"></div>
     <div id="list"></div>
   </section>
   <aside id="side">
-    <div id="cards"><section id="card-mail" class="card"></section><section id="card-whatsapp" class="card"></section></div>
-    <section class="drawer" id="mail" aria-label="Mail"><div class="head"></div><div class="body"></div></section>
-    <section class="drawer" id="whatsapp" aria-label="WhatsApp"><div class="head"></div><div class="body"></div></section>
+    <section class="panel" id="mail" aria-label="Mail"><div class="head"></div><div class="body"></div></section>
+    <section class="panel" id="whatsapp" aria-label="WhatsApp"><div class="head"></div><div class="body"></div></section>
   </aside>
 </main>
 <section id="reader" hidden aria-label="Story"></section>

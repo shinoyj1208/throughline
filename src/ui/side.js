@@ -12,41 +12,53 @@ const body = (id) => $(`#${id} .body`);
 const count = { mail: 0, whatsapp: 0 };
 let provider = 'gmail', box = null, failed = '', timer = null, reading = false;
 
+/** Makes one panel large, or puts both back in their place on the home screen. */
 export function show(id) {
-  $('#side').classList.toggle('open', !!id);
-  $$('.drawer').forEach((d) => d.classList.toggle('on', d.id === id));
+  $$('.panel').forEach((p) => p.classList.toggle('big', p.id === id));
+  $$('.panel .size').forEach((b) => { b.textContent = b.closest('.panel').id === id ? 'Make smaller' : 'Make larger'; });
 }
-function head(id, title, buttons = []) {
+/** Folds a panel down to its title. The page inside keeps running, so its unread count stays live. */
+function fold(id, on) {
+  keep({ folded: [...state.settings.folded.filter((x) => x !== id), ...(on ? [id] : [])] });
+  folds(id);
+}
+function folds(id) {
+  const on = state.settings.folded.includes(id), b = $(`#${id} .fold`), name = id === 'mail' ? 'Mail' : 'WhatsApp';
+  $('#' + id).classList.toggle('folded', on);
+  b.textContent = on ? 'Show' : 'Minimize';
+  b.setAttribute('aria-expanded', !on);
+  b.setAttribute('aria-label', `${on ? 'Show' : 'Minimize'} ${name}`);
+}
+const big = (id) => $('#' + id).classList.contains('big');
+function head(id, title, leave) {
   const el = $(`#${id} .head`);
-  el.innerHTML = `<h2>${title}</h2>${buttons.map(([name], i) => `<button data-i="${i}">${name}</button>`).join('')}<button data-close>Close</button>`;
-  $$('[data-i]', el).forEach((b) => { b.onclick = buttons[+b.dataset.i][1]; });
-  $('[data-close]', el).onclick = () => show(null);
+  $('#' + id).classList.toggle('on', !!leave); // connected panels share the height, the others only take what they need
+  el.innerHTML = `<h2>${title}<b class="n" hidden></b></h2>${leave ? '<button class="leave">Disconnect</button>' : ''}<button class="fold"></button><button class="size"></button>`;
+  if (leave) $('.leave', el).onclick = leave;
+  $('.size', el).onclick = () => show(big(id) ? null : id);
+  $('.size', el).textContent = big(id) ? 'Make smaller' : 'Make larger';
+  $('.fold', el).onclick = () => fold(id, !state.settings.folded.includes(id));
+  folds(id);
+  badge(id);
+}
+function badge(id) {
+  const b = $(`#${id} .n`), n = count[id];
+  if (!b) return;
+  b.hidden = !n;
+  b.textContent = n > 99 ? '99+' : n;
+  b.setAttribute('aria-label', `${n} unread`);
 }
 function setCount(id, n) {
   if (count[id] !== n) { count[id] = n; app.counts({ ...count }).catch((e) => console.error(e)); }
-  cards();
+  badge(id);
+}
+/** What a panel says before it is connected. */
+function invite(id, text, start) {
+  body(id).innerHTML = `<div class="invite"><p class="soft">${text}</p><button class="dark">Connect</button></div>`;
+  $('button', body(id)).onclick = () => { show(id); start(); };
 }
 
-/* The two small cards */
-function cards() {
-  const title = (id, name) => `<h2>${name}${count[id] ? `<b aria-label="${count[id]} unread">${count[id] > 99 ? '99+' : count[id]}</b>` : ''}</h2>`;
-  const m = $('#card-mail'), w = $('#card-whatsapp');
-  const open = (name) => `<div class="row"><button class="quiet">${name}</button></div>`;
-  if (!state.mail) m.innerHTML = `${title('mail', 'Mail')}<p class="soft">Your inbox, beside the news.</p>${open('Connect')}`;
-  else if (state.mail.kind === 'outlook') m.innerHTML = `${title('mail', 'Mail')}<p class="soft">Outlook is ready.</p>${open('Open')}`;
-  else if (!box) m.innerHTML = `${title('mail', 'Mail')}<p class="${failed ? 'err' : 'soft'}">${esc(failed || 'Reading your inbox')}</p>`;
-  else m.innerHTML = title('mail', 'Mail') + (box.messages.slice(0, 4).map((x) => `<button class="peek" data-uid="${+x.uid}"><span>${esc(x.from)}</span><span>${esc(x.subject)}</span></button>`).join('') || '<p class="soft">Your inbox is empty.</p>');
-  w.innerHTML = title('whatsapp', 'WhatsApp') + (!state.settings.whatsapp ? `<p class="soft">Your chats, beside the news.</p>${open('Connect')}`
-    : `<p class="soft">${count.whatsapp ? `${count.whatsapp} unread ${count.whatsapp === 1 ? 'chat' : 'chats'}` : 'Open to see your chats.'}</p>${open('Open')}`);
-}
-$('#card-mail').onclick = (e) => {
-  show('mail');
-  const p = e.target.closest('[data-uid]');
-  if (p) read(box.messages.find((x) => x.uid === +p.dataset.uid));
-};
-$('#card-whatsapp').onclick = () => show('whatsapp');
-
-/* Websites shown in a drawer */
+/* Websites shown in a panel */
 function embed(id, partition, src) {
   const el = body(id), v = document.createElement('webview');
   v.setAttribute('partition', partition);
@@ -62,20 +74,22 @@ function embed(id, partition, src) {
   new ResizeObserver(() => fit(v)).observe(v);
   el.replaceChildren(v);
 }
-// These sites are made for wide windows, so scale them to suit the drawer.
-function fit(v) { if (v.ready && v.isConnected && v.offsetWidth) v.setZoomFactor(Math.max(0.6, Math.min(1, v.offsetWidth / 720))); }
+// These sites are made for wide windows, so scale them to suit the panel.
+function fit(v) { if (v.ready && v.isConnected && v.offsetWidth) v.setZoomFactor(Math.max(0.5, Math.min(1, v.offsetWidth / 720))); }
 
 export function whatsapp() {
-  cards();
   if (state.settings.whatsapp) {
-    head('whatsapp', 'WhatsApp', [['Disconnect', async () => {
+    head('whatsapp', 'WhatsApp', async () => {
       body('whatsapp').replaceChildren();
       try { await app.whatsappDisconnect(); } catch (e) { console.error(e); }
       keep({ whatsapp: false }); setCount('whatsapp', 0); whatsapp(); show(null);
-    }]]);
+    });
     return embed('whatsapp', 'persist:whatsapp', 'https://web.whatsapp.com/');
   }
   head('whatsapp', 'WhatsApp');
+  invite('whatsapp', 'Your chats, live beside the news.', link);
+}
+function link() {
   body('whatsapp').innerHTML = `<div class="setup"><h3>Link your phone</h3><p>On your phone, open WhatsApp, then Linked devices, then Link a device. Scan the code that appears here.</p>
     <button class="dark">Show the code</button><p class="soft">This is the official WhatsApp Web. Throughline does not read your chats.</p></div>`;
   $('button', body('whatsapp')).onclick = () => { keep({ whatsapp: true }); whatsapp(); };
@@ -84,10 +98,10 @@ export function whatsapp() {
 export function mail() {
   clearInterval(timer);
   box = null; failed = ''; reading = false; setCount('mail', 0);
-  if (!state.mail) return connect();
-  head('mail', 'Mail', [['Disconnect', async () => {
+  if (!state.mail) { head('mail', 'Mail'); return invite('mail', 'Your inbox, live beside the news.', connect); }
+  head('mail', 'Mail', async () => {
     try { await app.mailDisconnect(); state.mail = null; mail(); show(null); } catch (e) { body('mail').innerHTML = `<p class="err setup">${esc(say(e))}</p>`; }
-  }]]);
+  });
   if (state.mail.kind === 'outlook') return embed('mail', 'persist:outlook', OUTLOOK);
   body('mail').innerHTML = '<p class="soft setup">Reading your inbox</p>';
   check();
@@ -95,7 +109,6 @@ export function mail() {
 }
 function connect() {
   const el = body('mail'), p = PROVIDERS[provider];
-  head('mail', 'Mail');
   el.innerHTML = `<form class="setup"><label>Provider<select id="mail-kind">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}"${k === provider ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>
     ${provider === 'outlook' ? '<p class="soft">You sign in on Microsoft’s own page.</p>' : `
     ${provider === 'other' ? '<label>Mail server (IMAP)<input id="mail-host" required placeholder="imap.example.com"></label>' : ''}
@@ -113,6 +126,7 @@ function connect() {
     try {
       state.mail = await app.mailConnect(provider === 'outlook' ? { kind: 'outlook' } : { host: p.host || $('#mail-host').value, user: $('#mail-user').value, pass: $('#mail-pass').value });
       mail();
+      if (state.mail.kind !== 'outlook') show(null); // Outlook still has its own sign-in to do
     } catch (x) { err.textContent = say(x); err.hidden = false; go.disabled = false; go.textContent = 'Connect'; }
   };
 }
@@ -124,7 +138,7 @@ async function check() {
     if (!reading) inbox();
   } catch (e) {
     failed = say(e);
-    if (!box) { cards(); body('mail').innerHTML = `<p class="err setup">${esc(failed)}</p>`; }
+    if (!box) body('mail').innerHTML = `<p class="err setup">${esc(failed)}</p>`;
   }
 }
 function inbox() {
