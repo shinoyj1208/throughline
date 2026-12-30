@@ -1,17 +1,56 @@
 # Throughline
 
-A Windows news app with a one-page front page: seven stories in tiles that always fit the window, with mail and WhatsApp live beside them once connected. The Retro and Modern switch at the top changes the look; both use the same page (`today()` in `src/ui/app.js`) and differ only in `styles.css`. Stories open in full inside the app where the site allows it, a line at the top shows the next meeting and the weather, and Claude can sum up or answer questions about a story with your own API key. `first-design.zip` holds the earlier map version.
+A Windows desktop news app that puts the day on one page. Seven stories, mostly IT and development with some of the wider world, sit in tiles that always fit the window, with your mail and WhatsApp live beside them.
+
+![The Retro look: a newspaper front page with mail beside it](docs/retro.png)
+
+*The screenshots use invented stories and a sample inbox.*
+
+## Features
+
+- **One page, no scrolling.** Seven stories chosen from public news feeds. "More stories" brings the next seven, and Browse has search and topics.
+- **Retro or Modern.** A switch at the top changes between a black and white newspaper and full-colour tiles.
+- **Mail and WhatsApp on the home screen.** Connect Gmail, Yahoo, iCloud, Outlook or another IMAP account, and the official WhatsApp Web. Minimize either one to a tab on the edge and the news takes the space.
+- **Full articles in the app**, where the website allows it.
+- **Weather and calendar.** The current weather and your next meeting at the top.
+- **AI summaries and questions** about a story, with your own Claude API key.
+- **Daily recap**, alerts for topics you follow, and unread counts in the tray.
+
+| Modern | Mail and WhatsApp minimized |
+| --- | --- |
+| ![The Modern look with full-colour tiles](docs/modern.png) | ![Retro with both sections folded to tabs on the right](docs/minimized.png) |
+
+## Run it
+
+You need Windows and [Node.js](https://nodejs.org).
 
     npm install
-    npm start        run it
-    npm test         check the news engine, story picker and mail reader
-    npm run dist     build the installer into dist
+    npm start        run the app
+    npm test         run the tests
+    npm run dist     build the Windows installer into dist
 
-Build from a short folder path: the Windows installer tool fails when the full path is longer than about 260 characters.
+Build from a short folder path: the installer tool fails when a full path is longer than about 260 characters. The installer is not signed, so Windows may warn about an unknown publisher.
 
-- `src/main.js`: window, storage, permissions
-- `src/engine`: feeds, sorting stories onto lines, merging reports of the same event, mail, the recap
-- `src/engine/article.js`, `glance.js`, `ai.js`: full articles, weather and calendar, summaries and questions (the model name is at the top of `ai.js`)
-- `src/ui`: the interface. `pick.js` chooses the seven stories
+## Privacy
 
-Add or change built-in sources in `src/engine/sources.js`.
+- There is no Throughline server or account. Settings stay on your PC.
+- The mail password, calendar link and API key are encrypted by Windows for your user account.
+- For IMAP accounts the inbox is opened read-only: the app cannot send, delete or mark messages. Outlook and WhatsApp are their own websites, shown inside the app with separate sign-in storage.
+- Weather comes from [Open-Meteo](https://open-meteo.com), which receives your city's position.
+- Nothing goes to the AI until you press Sum up or ask something. Then the article and your question are sent to Anthropic.
+
+## How it is built
+
+Electron with plain JavaScript, HTML and CSS, and no interface framework.
+
+| Path | What it does |
+| --- | --- |
+| `src/main.js` | Window, tray, storage, permissions |
+| `src/engine` | Feeds, topics, merging reports of the same event, mail, recap, articles, weather and calendar, AI |
+| `src/engine/sources.js` | The built-in news sources; add or change them here |
+| `src/ui` | The interface. `pick.js` chooses the seven stories, and both looks live in `styles.css` |
+| `test` | Tests for the news engine, story picker, mail reader and extras |
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+The fonts, Geist and Barlow Condensed, are under the SIL Open Font License; their licences are in `src/ui/fonts`.

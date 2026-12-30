@@ -1,7 +1,7 @@
 {
   "name": "throughline",
   "productName": "Throughline",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "A one-page news front page with your mail and WhatsApp live beside it.",
   "main": "src/main.js",
   "author": "Throughline",

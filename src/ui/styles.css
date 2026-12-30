@@ -29,7 +29,7 @@ header{flex:none;height:52px;display:flex;align-items:center;gap:6px;padding:0 c
 header button{app-region:no-drag;color:var(--soft)}header button:hover{color:var(--ink)}
 nav{flex:1;display:flex}nav [aria-current]{background:var(--card);color:var(--ink)}
 
-main{flex:1;min-height:0;display:flex;gap:16px;padding:6px 20px 20px;position:relative}
+main{--gap:16px;flex:1;min-height:0;display:flex;gap:var(--gap);padding:6px 20px 20px;position:relative}
 #masthead,#strip{display:none}
 #look{display:flex;background:var(--card);border-radius:99px;padding:3px}#look button{padding:6px 13px}#look [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .blank{grid-area:1/1/-1/-1;margin:auto;font-size:26px;font-weight:600}
@@ -50,8 +50,10 @@ main{flex:1;min-height:0;display:flex;gap:16px;padding:6px 20px 20px;position:re
 
 #side{flex:none;width:clamp(330px,35vw,640px);display:grid;gap:16px;grid-template-rows:auto auto;align-content:start}
 #side:has(#mail.on:not(.folded)){grid-template-rows:minmax(0,1fr) auto;align-content:stretch}#side:has(#whatsapp.on:not(.folded)){grid-template-rows:auto minmax(0,1fr);align-content:stretch}#side:has(#mail.on:not(.folded)):has(#whatsapp.on:not(.folded)){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-#side:has(#mail.folded):has(#whatsapp.folded){width:230px}
-.panel.folded:not(.big) .body{flex:0 0 0;height:0;visibility:hidden}.panel.folded:not(.big) .size,.panel.big .fold{display:none}.panel.folded:not(.big) .head{padding-bottom:14px;border:0!important}
+#side:has(#mail.folded):has(#whatsapp.folded){width:0;margin-left:calc(var(--gap)*-1)}
+.panel.folded:not(.big){position:absolute;right:20px;top:6px;width:400px;height:300px;visibility:hidden;z-index:-1}.panel.big .fold{display:none}
+#rail{flex:none;width:46px;display:flex;flex-direction:column;gap:12px}#rail button{writing-mode:vertical-rl;width:46px;padding:18px 0;border-radius:18px;background:var(--card);font-weight:600;display:flex;align-items:center;gap:12px}#rail button:hover{background:var(--ink);color:var(--bg)}
+#rail .n{writing-mode:horizontal-tb;margin:0;padding:2px 7px}#rail button:hover .n{background:var(--bg);color:var(--ink)}
 #mail{grid-row:1}#whatsapp{grid-row:2}
 .panel{background:var(--card);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
 .panel.big{position:absolute;z-index:3;top:6px;right:20px;bottom:20px;width:min(860px,68vw);box-shadow:0 0 0 100vmax #0006}
@@ -118,7 +120,7 @@ header nav{flex:1 0 auto}header button{flex:none}#spot{display:flex;flex:0 1 aut
 #strip button{flex:1 0 auto;height:42px;display:flex;gap:10px;align-items:center;justify-content:center;padding:0 14px;position:relative}#strip button+button::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1.5px;background:#141414}
 #strip b{background:var(--rose);padding:1px 7px;font-weight:700;letter-spacing:0}#strip button:hover{background:var(--rose)}
 [data-page=browse] #strip{display:none!important}
-[data-look=retro] main{gap:22px;padding-top:0}
+[data-look=retro] main{--gap:22px;padding-top:0}
 [data-look=retro] #today{gap:0 20px;grid-template:repeat(3,minmax(0,1fr)) minmax(0,.95fr)/repeat(12,minmax(0,1fr))}
 [data-look=retro] .tile{flex-direction:row-reverse;gap:14px;background:none;color:var(--ink);border-top:1px solid var(--rule);padding:12px 0;grid-area:auto/span 4}
 [data-look=retro] .tile:nth-child(2){grid-area:1/1/2/6}[data-look=retro] .tile:nth-child(3){grid-area:2/1/3/6}[data-look=retro] .tile:nth-child(4){grid-area:3/1/4/6}
@@ -143,3 +145,5 @@ header nav{flex:1 0 auto}header button{flex:none}#spot{display:flex;flex:0 1 aut
 @media(max-width:1120px){[data-look=retro] #masthead{grid-template-columns:1fr minmax(240px,320px) 1fr}.plate b{font-size:26px}
 .tile:nth-child(n+6){display:none}.tile.lead{grid-area:1/1/4/13}.tile:nth-child(n+2){grid-area:auto/span 6}#today{grid-template:repeat(5,minmax(0,1fr))/repeat(12,minmax(0,1fr))}.tile:nth-child(2){grid-area:4/1/5/7}.tile:nth-child(3){grid-area:4/7/5/13}
 [data-look=retro] #today{grid-template:minmax(0,2.4fr) repeat(2,minmax(0,1fr))/repeat(12,minmax(0,1fr))}[data-look=retro] .tile.lead{grid-area:1/1/2/13}[data-look=retro] .tile:nth-child(n+2){grid-area:auto/span 6}}
+[data-look=retro] #rail button{border:1px solid var(--ink);font:600 19px/1 var(--narrow);letter-spacing:.04em}[data-look=retro] #rail button .n{background:var(--rose);color:#141414}
+#side:has(.folded){gap:0!important}

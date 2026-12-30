@@ -17,36 +17,40 @@ export function show(id) {
   $$('.panel').forEach((p) => p.classList.toggle('big', p.id === id));
   $$('.panel .size').forEach((b) => { b.textContent = b.closest('.panel').id === id ? 'Make smaller' : 'Make larger'; });
 }
-/** Folds a panel down to its title. The page inside keeps running, so its unread count stays live. */
+/** Folds a panel to a tab on the right edge. The page inside keeps running, so its unread count stays live. */
 function fold(id, on) {
   keep({ folded: [...state.settings.folded.filter((x) => x !== id), ...(on ? [id] : [])] });
-  folds(id);
+  folds();
+  $(on ? `#rail [data-id=${id}]` : `#${id} .fold`)?.focus({ focusVisible: false });
 }
-function folds(id) {
-  const on = state.settings.folded.includes(id), b = $(`#${id} .fold`), name = id === 'mail' ? 'Mail' : 'WhatsApp';
-  $('#' + id).classList.toggle('folded', on);
-  b.textContent = on ? 'Show' : 'Minimize';
-  b.setAttribute('aria-expanded', !on);
-  b.setAttribute('aria-label', `${on ? 'Show' : 'Minimize'} ${name}`);
+const NAMES = { mail: 'Mail', whatsapp: 'WhatsApp' };
+function folds() {
+  const ids = Object.keys(NAMES).filter((id) => state.settings.folded.includes(id)), rail = $('#rail');
+  for (const id of Object.keys(NAMES)) $('#' + id).classList.toggle('folded', ids.includes(id));
+  rail.hidden = !ids.length;
+  rail.innerHTML = ids.map((id) => `<button data-id="${id}" title="Show ${NAMES[id]}">${NAMES[id]}<b class="n" hidden></b></button>`).join('');
+  ids.forEach(badge);
 }
+$('#rail').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) fold(b.dataset.id, false); };
 const big = (id) => $('#' + id).classList.contains('big');
 function head(id, title, leave) {
   const el = $(`#${id} .head`);
   $('#' + id).classList.toggle('on', !!leave); // connected panels share the height, the others only take what they need
-  el.innerHTML = `<h2>${title}<b class="n" hidden></b></h2>${leave ? '<button class="leave">Disconnect</button>' : ''}<button class="fold"></button><button class="size"></button>`;
+  el.innerHTML = `<h2>${title}<b class="n" hidden></b></h2>${leave ? '<button class="leave">Disconnect</button>' : ''}<button class="fold">Minimize</button><button class="size"></button>`;
   if (leave) $('.leave', el).onclick = leave;
   $('.size', el).onclick = () => show(big(id) ? null : id);
   $('.size', el).textContent = big(id) ? 'Make smaller' : 'Make larger';
-  $('.fold', el).onclick = () => fold(id, !state.settings.folded.includes(id));
-  folds(id);
+  $('.fold', el).onclick = () => fold(id, true);
   badge(id);
+  folds();
 }
 function badge(id) {
-  const b = $(`#${id} .n`), n = count[id];
-  if (!b) return;
-  b.hidden = !n;
-  b.textContent = n > 99 ? '99+' : n;
-  b.setAttribute('aria-label', `${n} unread`);
+  const n = count[id];
+  $$(`#${id} .n, #rail [data-id=${id}] .n`).forEach((b) => {
+    b.hidden = !n;
+    b.textContent = n > 99 ? '99+' : n;
+    b.setAttribute('aria-label', `${n} unread`);
+  });
 }
 function setCount(id, n) {
   if (count[id] !== n) { count[id] = n; app.counts({ ...count }).catch((e) => console.error(e)); }
